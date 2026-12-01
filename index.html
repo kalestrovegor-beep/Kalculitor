@@ -2,189 +2,221 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Калькулятор</title>
 <style>
   :root{
     --bg:#000;
-    --panel:#1c1c1e;
-    --btn:#2c2c2e;
-    --btn-active:#3a3a3c;
-    --accent:#ff9f0a;
+    --btn:#333;
+    --btn-fn:#a5a5a5;
+    --btn-op:#ff9f0a;
+    --btn-op-text:#fff;
     --text:#fff;
     --muted:#8e8e93;
-    --green:#34c759;
-    --blue:#0a84ff;
-    --purple:#bf5af2;
-    --red:#ff453a;
   }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;height:100%}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+  html,body{height:100%}
   body{
     background:var(--bg);color:var(--text);
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
     display:flex;align-items:center;justify-content:center;
-    min-height:100vh;padding:16px;
+    min-height:100vh;user-select:none;
   }
-  .app{width:100%;max-width:420px}
-  .calc{
-    background:var(--panel);border-radius:24px;padding:20px;
-    box-shadow:0 20px 60px rgba(0,0,0,.6);
-  }
+  .calc{width:100%;max-width:380px;padding:16px}
+
   .display{
-    background:#000;border-radius:18px;padding:18px 20px;min-height:96px;
-    display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-end;
-    margin-bottom:16px;overflow:hidden;
+    min-height:150px;display:flex;flex-direction:column;
+    justify-content:flex-end;align-items:flex-end;
+    padding:10px 8px;overflow:hidden;
   }
-  .expr{color:var(--muted);font-size:18px;min-height:24px;word-break:break-all;text-align:right;width:100%}
-  .value{color:var(--text);font-size:48px;font-weight:500;min-height:58px;word-break:break-all;text-align:right;width:100%;transition:color .2s}
-  .value.msg{color:var(--accent);font-size:26px;font-weight:600}
-  .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-  button.kt{
-    border:none;border-radius:16px;font-size:26px;height:64px;cursor:pointer;
-    background:var(--btn);color:var(--text);user-select:none;transition:filter .1s;
+  .expr{color:var(--muted);font-size:22px;min-height:30px;word-break:break-all;text-align:right;width:100%}
+  .value{font-size:70px;font-weight:300;min-height:90px;word-break:break-all;text-align:right;width:100%;line-height:1}
+  .value.msg{font-size:26px;font-weight:500;color:var(--btn-op)}
+
+  .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .key{
+    border:none;border-radius:50%;height:76px;font-size:30px;
+    background:var(--btn);color:var(--text);cursor:pointer;
+    transition:filter .08s;font-family:inherit;
   }
-  button.kt:active{filter:brightness(1.6)}
-  button.kt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-  button.kt.fn{background:#4a4a4d;font-size:22px}
-  button.kt.op{background:var(--accent);color:#fff;font-size:30px}
-  button.kt.op.accent{background:var(--green)}
-  button.kt.zero{grid-column:span 2}
-  .hint{margin-top:14px;text-align:center;color:var(--muted);font-size:13px}
+  .key:active{filter:brightness(1.7)}
+  .key:focus{outline:none}
+  .key.fn{background:var(--btn-fn);color:#000}
+  .key.op{background:var(--btn-op);color:var(--btn-op-text);font-size:34px}
+  .key.op.hold{background:var(--btn-op-text);color:var(--btn-op)}
+  .key.zero{grid-column:span 2;border-radius:38px;text-align:left;padding-left:30px}
 
   /* Overlays */
   .overlay{
-    position:fixed;inset:0;background:rgba(0,0,0,.85);backdrop-filter:blur(3px);
-    display:none;align-items:center;justify-content:center;padding:16px;z-index:50;
+    position:fixed;inset:0;background:#000;z-index:50;display:none;
+    flex-direction:column;
   }
   .overlay.open{display:flex}
-  .card{
-    background:var(--panel);border-radius:20px;padding:20px;width:100%;max-width:520px;
-    max-height:90vh;overflow:auto;
-  }
-  .card h2{margin:0 0 12px;font-size:22px}
-  .card .tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
-  .card .tab{
-    border:none;border-radius:12px;padding:8px 14px;cursor:pointer;font-size:15px;
-    background:#3a3a3c;color:var(--muted);
-  }
-  .card .tab.on{background:var(--accent);color:#fff}
+  .topbar{display:flex;justify-content:space-between;align-items:center;padding:18px 20px 6px}
+  .topbar .title{font-size:20px;font-weight:600}
+  .topbar .close{background:none;border:none;color:#ff453a;font-size:16px;cursor:pointer}
+  .scroll{flex:1;overflow:auto;padding:8px 20px 30px}
+
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 16px}
+  .tab{border:none;border-radius:10px;padding:7px 13px;font-size:14px;cursor:pointer;background:#2c2c2e;color:var(--muted)}
+  .tab.on{background:var(--btn-op);color:#fff}
   .card textarea{
-    width:100%;min-height:120px;background:#000;border:1px solid #3a3a3c;border-radius:12px;
+    width:100%;min-height:110px;background:#1c1c1e;border:1px solid #333;border-radius:12px;
     color:var(--text);font-family:inherit;font-size:15px;padding:12px;resize:vertical;
   }
-  .green{background:var(--green);color:#fff;border:none;border-radius:12px;padding:12px;width:100%;font-size:16px;cursor:pointer;margin-top:10px}
-  .blue{background:var(--blue);color:#fff;border:none;border-radius:12px;padding:12px;width:100%;font-size:16px;cursor:pointer;margin-top:10px}
-  .purple{background:var(--purple);color:#fff;border:none;border-radius:12px;padding:12px;width:100%;font-size:16px;cursor:pointer;margin-top:10px}
-  .red{background:var(--red);color:#fff;border:none;border-radius:12px;padding:12px;width:100%;font-size:16px;cursor:pointer;margin-top:10px}
-  .close-btn{float:right;background:none;border:none;color:var(--red);font-size:16px;cursor:pointer}
+  .btn-green{background:#34c759;color:#fff;border:none;border-radius:12px;padding:12px;width:100%;font-size:16px;cursor:pointer;margin-top:10px}
+  .btn-blue{background:#0a84ff;color:#fff;border:none;border-radius:12px;padding:12px;width:100%;font-size:16px;cursor:pointer;margin-top:10px}
+  .btn-purple{background:#bf5af2;color:#fff;border:none;border-radius:12px;padding:12px;width:100%;font-size:16px;cursor:pointer;margin-top:10px}
   .media-note{font-size:12px;color:var(--muted);margin-top:8px}
-  .empty{color:var(--muted);padding:16px 0;text-align:center;font-size:14px}
+  .empty{color:var(--muted);padding:14px 0;text-align:center;font-size:14px}
+  h3{font-size:17px;margin:22px 0 8px}
 
-  /* Settings */
-  .sec{margin-bottom:18px}
-  .sec h3{margin:0 0 8px;font-size:17px;color:var(--accent)}
+  .sec{margin-bottom:16px}
+  .sec h3{margin:0 0 8px;font-size:16px}
   .sec input,.sec select{
-    width:100%;background:#000;border:1px solid #3a3a3c;border-radius:10px;color:var(--text);
+    width:100%;background:#1c1c1e;border:1px solid #333;border-radius:10px;color:var(--text);
     padding:10px;font-size:15px;margin-bottom:8px;
   }
   .row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
   .row input{flex:1;margin-bottom:0}
-  .row .type{width:130px;margin-bottom:0}
-  .add-btn{background:#3a3a3c;border:none;border-radius:10px;color:var(--text);padding:9px;cursor:pointer;width:100%;font-size:14px}
-  .del{background:none;border:none;color:var(--red);font-size:20px;cursor:pointer;padding:0 6px}
+  .row .type{width:128px;margin-bottom:0}
+  .add-btn{background:#2c2c2e;border:none;border-radius:10px;color:var(--text);padding:9px;cursor:pointer;width:100%;font-size:14px}
+  .del{background:none;border:none;color:var(--red);font-size:20px;cursor:pointer;padding:0 6px;color:#ff453a}
+  .savebar{margin-top:6px}
 
-  table.funcs{width:100%;border-collapse:collapse;font-size:14px}
-  table.funcs th,table.funcs td{border-bottom:1px solid #3a3a3c;padding:8px 6px;text-align:left}
-  .savebar{position:sticky;bottom:0;background:var(--panel);padding-top:10px}
+  /* меню настроек */
+  .menu-item{
+    display:block;width:100%;text-align:left;background:#1c1c1e;border:1px solid #333;
+    color:var(--text);font-size:17px;padding:16px;border-radius:12px;margin-bottom:10px;cursor:pointer;
+  }
+  .menu-item:active{background:#2c2c2e}
+  .back{background:none;border:none;color:var(--btn-op);font-size:16px;cursor:pointer;margin-bottom:10px}
+  .secret-msg{color:var(--muted);font-size:14px;margin-bottom:12px}
 </style>
 </head>
 <body>
 
-<div class="app">
-  <div class="calc" id="calc">
-    <div class="display">
-      <div class="expr" id="expr">&nbsp;</div>
-      <div class="value" id="value">0</div>
-    </div>
-    <div class="keys" id="keys"></div>
-    <div class="hint">Введите код — и он сработает. Меню настроек: нажмите ⚙</div>
+<div class="calc">
+  <div class="display">
+    <div class="expr" id="expr"></div>
+    <div class="value" id="value">0</div>
+  </div>
+  <div class="keys">
+    <button class="key fn" data-a="C">C</button>
+    <button class="key fn" data-a="BS">&#9003;</button>
+    <button class="key fn" data-a="(">(</button>
+    <button class="key op" data-a="&#247;">&#247;</button>
+    <button class="key" data-a="7">7</button>
+    <button class="key" data-a="8">8</button>
+    <button class="key" data-a="9">9</button>
+    <button class="key op" data-a="&#215;">&#215;</button>
+    <button class="key" data-a="4">4</button>
+    <button class="key" data-a="5">5</button>
+    <button class="key" data-a="6">6</button>
+    <button class="key op" data-a="-">&#8722;</button>
+    <button class="key" data-a="1">1</button>
+    <button class="key" data-a="2">2</button>
+    <button class="key" data-a="3">3</button>
+    <button class="key op" data-a="+">+</button>
+    <button class="key" data-a=".">.</button>
+    <button class="key zero" data-a="0">0</button>
+    <button class="key op" data-a="=">=</button>
   </div>
 </div>
 
 <!-- Сейф -->
 <div class="overlay" id="safeOverlay">
-  <div class="card">
-    <button class="close-btn" onclick="closeSafe()">✕ Закрыть</button>
-    <h2>🔒 Личный сейф</h2>
+  <div class="topbar">
+    <span class="title">&#128274; Личный сейф</span>
+    <button class="close" onclick="closeSafe()">Закрыть</button>
+  </div>
+  <div class="scroll">
     <div class="tabs">
-      <button class="tab on" data-tab="passwords" onclick="switchTab('passwords')">🔑 Пароли</button>
-      <button class="tab" data-tab="finance" onclick="switchTab('finance')">🪙 Финансы</button>
-      <button class="tab" data-tab="personal" onclick="switchTab('personal')">😊 Личное</button>
-      <button class="tab" data-tab="links" onclick="switchTab('links')">🔗 Ссылки</button>
+      <button class="tab on" data-tab="passwords" onclick="switchTab('passwords')">&#128273; Пароли</button>
+      <button class="tab" data-tab="finance" onclick="switchTab('finance')">&#129689; Финансы</button>
+      <button class="tab" data-tab="personal" onclick="switchTab('personal')">&#128522; Личное</button>
+      <button class="tab" data-tab="links" onclick="switchTab('links')">&#128279; Ссылки</button>
     </div>
     <div class="tab-body" id="tab-passwords">
-      <textarea id="ta-passwords" aria-label="Пароли и заметки" placeholder="Запишите сюда пароли, заметки или ссылки..."></textarea>
-      <button class="green" onclick="saveNote('passwords')">💾 Сохранить</button>
+      <textarea id="ta-passwords" aria-label="Пароли" placeholder="Запишите сюда пароли, заметки или ссылки..."></textarea>
+      <button class="btn-green" onclick="saveNote('passwords')">&#128190; Сохранить</button>
     </div>
     <div class="tab-body" id="tab-finance" style="display:none">
       <textarea id="ta-finance" aria-label="Финансы" placeholder="Финансовая информация..."></textarea>
-      <button class="green" onclick="saveNote('finance')">💾 Сохранить</button>
+      <button class="btn-green" onclick="saveNote('finance')">&#128190; Сохранить</button>
     </div>
     <div class="tab-body" id="tab-personal" style="display:none">
       <textarea id="ta-personal" aria-label="Личные записи" placeholder="Личные записи..."></textarea>
-      <button class="green" onclick="saveNote('personal')">💾 Сохранить</button>
+      <button class="btn-green" onclick="saveNote('personal')">&#128190; Сохранить</button>
     </div>
     <div class="tab-body" id="tab-links" style="display:none">
       <textarea id="ta-links" aria-label="Ссылки" placeholder="Полезные ссылки..."></textarea>
-      <button class="green" onclick="saveNote('links')">💾 Сохранить</button>
+      <button class="btn-green" onclick="saveNote('links')">&#128190; Сохранить</button>
     </div>
-    <div class="media-sec">
-      <h3>📸 Фотографии</h3>
-      <button class="blue" onclick="document.getElementById('photoInput').click()">📤 Загрузить фото</button>
-      <input type="file" id="photoInput" aria-label="Загрузить фото" accept="image/*" multiple style="display:none">
-      <div id="photoList" class="empty">Нет загруженных фото</div>
-      <h3>📹 Видео</h3>
-      <button class="purple" onclick="document.getElementById('videoInput').click()">📤 Загрузить видео (до 100 МБ за файл)</button>
-      <input type="file" id="videoInput" aria-label="Загрузить видео" accept="video/*" multiple style="display:none">
-      <p class="media-note">⚠️ Видео хранятся только на вашем устройстве. Количество видео не ограничено.</p>
-      <div id="videoList" class="empty">Нет загруженных видео</div>
-    </div>
+    <h3>&#128248; Фотографии</h3>
+    <button class="btn-blue" onclick="document.getElementById('photoInput').click()">&#128228; Загрузить фото</button>
+    <input type="file" id="photoInput" aria-label="Загрузить фото" accept="image/*" multiple style="display:none">
+    <div id="photoList" class="empty">Нет загруженных фото</div>
+    <h3>&#128250; Видео</h3>
+    <button class="btn-purple" onclick="document.getElementById('videoInput').click()">&#128228; Загрузить видео (до 100 МБ за файл)</button>
+    <input type="file" id="videoInput" aria-label="Загрузить видео" accept="video/*" multiple style="display:none">
+    <p class="media-note">&#9888; Видео хранятся только на вашем устройстве. Количество видео не ограничено.</p>
+    <div id="videoList" class="empty">Нет загруженных видео</div>
   </div>
 </div>
 
-<!-- Настройки (PIN) -->
+<!-- PIN -->
 <div class="overlay" id="pinOverlay">
-  <div class="card" style="max-width:360px">
-    <button class="close-btn" onclick="closePin()">✕ Закрыть</button>
-    <h2>🔑 Введите PIN</h2>
-    <input type="password" id="pinInput" aria-label="PIN-код" inputmode="numeric" placeholder="PIN" style="width:100%;background:#000;border:1px solid #3a3a3c;border-radius:10px;color:#fff;padding:12px;font-size:20px;text-align:center;letter-spacing:6px">
-    <button class="green" onclick="checkPin()">Войти</button>
-    <div id="pinError" style="color:var(--red);margin-top:8px;font-size:14px"></div>
+  <div class="topbar">
+    <span class="title">Введите код</span>
+    <button class="close" onclick="closePin()">Закрыть</button>
+  </div>
+  <div class="scroll" style="max-width:380px;width:100%;margin:0 auto">
+    <input type="password" id="pinInput" aria-label="Код" inputmode="numeric" placeholder="••••" style="width:100%;background:#1c1c1e;border:1px solid #333;border-radius:12px;color:#fff;padding:14px;font-size:22px;text-align:center;letter-spacing:8px">
+    <button class="btn-green" onclick="checkPin()">Войти</button>
+    <div id="pinError" style="color:#ff453a;margin-top:8px;font-size:14px;text-align:center"></div>
   </div>
 </div>
 
 <!-- Настройки -->
 <div class="overlay" id="settingsOverlay">
-  <div class="card">
-    <button class="close-btn" onclick="closeSettings()">✕ Закрыть</button>
-    <h2>⚙️ Настройки скрытых функций</h2>
-    <div class="sec">
-      <h3>PIN входа в настройки</h3>
-      <input type="password" id="settingsPin" aria-label="PIN настроек" inputmode="numeric" placeholder="Текущий базовый PIN (0000)">
-      <button class="blue" style="width:auto;padding:10px 16px" onclick="changePin()">Изменить PIN</button>
+  <div class="topbar">
+    <span class="title" id="settingsTitle">Настройки</span>
+    <button class="close" onclick="closeSettings()">Закрыть</button>
+  </div>
+  <div class="scroll">
+    <!-- Главное меню настроек -->
+    <div id="settingsMenu">
+      <button class="menu-item" onclick="showSub('codes')">&#128273; Изменение кодов</button>
+      <button class="menu-item" onclick="showSub('access')">&#128274; Код доступа</button>
+      <button class="menu-item" onclick="showSub('secret')">&#129518; Секретные данные</button>
     </div>
-    <div class="sec">
-      <h3>Скрытые коды (20) — код, тип, действие/надпись</h3>
-      <p style="color:var(--muted);font-size:13px;margin:0 0 8px">
-        Тип «Сообщение» — покажет надпись на экране. Тип «Открыть сейф» — откроет личный сейф.
-        Код поймается, когда введённая на калькуляторе последовательность совпадёт с ним.
-      </p>
-      <div id="funcList"></div>
-      <button class="add-btn" onclick="addFunc()">+ Добавить код</button>
+
+    <!-- Подменю: Изменение кодов -->
+    <div id="sub-codes" class="sub" style="display:none">
+      <button class="back" onclick="showMenu()">&#8592; Назад</button>
+      <div class="sec">
+        <div id="funcList"></div>
+        <button class="add-btn" onclick="addFunc()">+ Добавить код</button>
+      </div>
+      <button class="btn-green" onclick="saveCodes()">Сохранить коды</button>
     </div>
-    <div class="savebar">
-      <button class="green" onclick="saveSettings()">💾 Сохранить настройки</button>
+
+    <!-- Подменю: Код доступа -->
+    <div id="sub-access" class="sub" style="display:none">
+      <button class="back" onclick="showMenu()">&#8592; Назад</button>
+      <div class="sec">
+        <h3>Код доступа к настройкам</h3>
+        <input type="password" id="settingsPin" aria-label="Код доступа" inputmode="numeric" placeholder="Текущий: 0000">
+        <button class="btn-blue" onclick="changePin()">Изменить код</button>
+      </div>
+    </div>
+
+    <!-- Подменю: Секретные данные -->
+    <div id="sub-secret" class="sub" style="display:none">
+      <button class="back" onclick="showMenu()">&#8592; Назад</button>
+      <p class="secret-msg">Секретные данные хранятся в сейфе — заметки, финансы, личное, ссылки, фото и видео.</p>
+      <button class="btn-green" onclick="secretOpenSafe()">Открыть сейф</button>
     </div>
   </div>
 </div>
@@ -193,92 +225,112 @@
 (function(){
   'use strict';
 
-  // ---------- Хранилище ----------
-  var store = {
-    get: function(k, d){ try { var v = localStorage.getItem(k); return v===null? d : JSON.parse(v); } catch(e){ return d; } },
-    set: function(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){ inmem[k]=v; } }
-  };
-  var inmem = {};
+  function get(k,d){ try{var v=localStorage.getItem(k);return v===null?d:JSON.parse(v);}catch(e){return inmem[k]!==undefined?inmem[k]:d;} }
+  function set(k,v){ inmem[k]=v; try{localStorage.setItem(k,JSON.stringify(v));}catch(e){} }
+  var inmem={};
 
-  var DEFAULT_FUNCS = [
+  var DEFAULT=[
     {code:"12345", type:"msg", value:"Привет"},
-    {code:"777",   type:"msg", value:"Джекпот! 🎰"},
-    {code:"123",   type:"msg", value:"Начало"},
+    {code:"SAFE",  type:"safe", value:""},
+    {code:"777",   type:"msg", value:"Джекпот"},
     {code:"42",    type:"msg", value:"Ответ на главный вопрос"},
-    {code:"13",    type:"msg", value:"Несчастливое число"},
-    {code:"2026",  type:"msg", value:"Текущий год"},
-    {code:"888",   type:"msg", value:"Бесконечность"},
-    {code:"911",   type:"msg", value:"Экстренная служба"},
+    {code:"13",    type:"msg", value:"Число 13"},
+    {code:"911",   type:"msg", value:"911"},
     {code:"314",   type:"msg", value:"Число Пи"},
     {code:"271828",type:"msg", value:"Число e"},
-    {code:"999",   type:"msg", value:"Почти тысяча"},
-    {code:"111",   type:"msg", value:"Один, один, один"},
-    {code:"007",   type:"msg", value:"Агент на связи"},
-    {code:"666",   type:"msg", value:"Число зверя"},
-    {code:"1000",  type:"msg", value:"Тысяча"},
-    {code:"314159",type:"msg", value:"Пи подробнее"},
-    {code:"123",   type:"msg", value:"Начало"},
-    {code:"567",   type:"msg", value:"Продолжение"},
-    {code:"SAFE",  type:"safe", value:""},
-    {code:"321",   type:"msg", value:"Раз, два, три"}
-    {code:"67",   type:"msg", value:"67 Сикс севен"}
-    {code:"18+",   type:"msg", value:"Привет, давай познакомимся 💝)"}
+    {code:"999",   type:"msg", value:"999"},
+    {code:"111",   type:"msg", value:"111"},
+    {code:"123",   type:"msg", value:"123"},
+    {code:"321",   type:"msg", value:"321"},
+    {code:"555",   type:"msg", value:"555"},
+    {code:"666",   type:"msg", value:"666"},
+    {code:"222",   type:"msg", value:"222"},
+    {code:"1000",  type:"msg", value:"1000"},
+    {code:"888",   type:"msg", value:"888"},
+    {code:"2026",  type:"msg", value:"2026"},
+    {code:"007",   type:"msg", value:"007"},
+    {code:"2468",  type:"msg", value:"2468"}
   ];
 
-  function loadFuncs(){ return store.get('funcs', DEFAULT_FUNCS); }
-  var funcs = loadFuncs();
-  var settingsPin = store.get('settingsPin', "0000");
+  var funcs=get('funcs',null) || DEFAULT;
+  var settingsPin=get('settingsPin',"0000");
+  var currentPin=settingsPin;
 
-  // ---------- Калькулятор ----------
-  var exprEl = document.getElementById('expr');
-  var valEl = document.getElementById('value');
-  var buffer = "";   // полное выражение
-  var display = "0"; // текущее значение
-  var lastOp = null;
-  var startNew = true;
-  var msgMode = false;
+  var exprEl=document.getElementById('expr');
+  var valEl=document.getElementById('value');
+  var buffer="";
+  var startNew=true;
+  var msgMode=false;
+  var safe=get('safe',{passwords:"",finance:"",personal:"",links:"",photos:[],videos:[]});
 
-  function evalExpr(s){
-    s = s.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');
-    try {
-      var r = Function('"use strict";return (' + s + ')')();
-      if (typeof r !== 'number' || !isFinite(r)) throw new Error('bad');
-      return r;
-    } catch(e){ return null; }
+  function setVal(t,isMsg){
+    valEl.textContent=String(t);
+    valEl.classList.toggle('msg',!!isMsg);
+    msgMode=!!isMsg;
+  }
+  function evalS(s){
+    var r=s.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');
+    try{var v=Function('"use strict";return ('+r+')')();if(typeof v==='number'&&isFinite(v))return v;}catch(e){}
+    return null;
   }
 
-  function setDisplay(t, isMsg){
-    display = String(t);
-    valEl.textContent = display;
-    valEl.classList.toggle('msg', !!isMsg);
-    msgMode = !!isMsg;
+  function press(a){
+    if(a==='C'){clearAll();return;}
+    if(a==='BS'){backspace();return;}
+    if(msgMode)return;
+    if(startNew){
+      if(/^[0-9.]$/.test(a)){buffer=a==='.'?'0.':a;}
+      else if(/[+×÷−]/.test(a)){buffer=(valEl.textContent==='0'?'':valEl.textContent.replace(/,/g,''))+a;}
+      else{buffer=(buffer||'')+a;}
+      startNew=false;
+    }else{
+      var last=buffer[buffer.length-1]||'';
+      if(/[+×÷−]/.test(a)&&/[+×÷−]/.test(last)){buffer=buffer.slice(0,-1)+a;}
+      else if(a==='.'&&/\./.test(buffer.split(/[+×÷−]/).pop())){/*skip*/}
+      else{buffer+=a;}
+    }
+    exprEl.textContent=buffer;
+    var ev=evalS(buffer);
+    setVal(ev===null?(/\d/.test(buffer)?buffer:'0'):ev);
   }
 
-  // Проверка скрытых кодов: срабатывает при ПОЛНОМ совпадении введённой последовательности
-  // с кодом функции (чтобы "123" не прерывал набор "12345")
+  function pressEqual(){
+    if(msgMode)return;
+    if(checkCodes())return;
+    if(checkSettingsCode())return;
+    var ev=evalS(buffer);
+    if(ev===null){setVal('Ошибка',true);setTimeout(function(){clearAll();},800);return;}
+    exprEl.textContent=buffer+' =';
+    buffer=String(ev).replace(/\.0+$/,'');
+    setVal(buffer);
+    startNew=true;
+  }
+
   function checkCodes(){
-    var raw = buffer;
-    for (var i=0;i<funcs.length;i++){
-      var f = funcs[i];
-      if (!f || !f.code) continue;
-      if (raw === f.code){
-        if (f.type === 'safe'){ setDisplay("0"); openSafe(); }
-        else { showMessage(f.value); }
-        buffer = "";
-        exprEl.textContent = "\u00a0";
+    for(var i=0;i<funcs.length;i++){
+      var f=funcs[i]; if(!f||!f.code)continue;
+      if(buffer===f.code){
+        if(f.type==='safe'){setVal('0');openSafe();}
+        else{showMsg(f.value);}
+        buffer="";exprEl.textContent='';
         return true;
       }
     }
     return false;
   }
 
-  // Ввод базового кода настроек на калькуляторе открывает настройки
+  function showMsg(m){
+    if(!m)m='Секрет';
+    setVal(m,true);
+    var b=buffer;
+    setTimeout(function(){if(buffer===b){clearAll();}},1800);
+  }
+
   function checkSettingsCode(){
-    if (settingsPin && buffer.indexOf(settingsPin) !== -1){
-      // если код настроек совпадает с кодом сейфа или функции — не вмешиваемся
-      var isFunc = funcs.some(function(f){ return f && f.code===settingsPin; });
-      if (!isFunc){
-        buffer=""; exprEl.textContent="\u00a0"; setDisplay("🔑");
+    if(settingsPin && buffer===settingsPin){
+      var isFunc=funcs.some(function(f){return f&&f.code===settingsPin;});
+      if(!isFunc){
+        buffer="";exprEl.textContent='';setVal('');
         openSettings();
         return true;
       }
@@ -286,263 +338,164 @@
     return false;
   }
 
-  function showMessage(msg){
-    if (!msg) msg = "Секрет!";
-    setDisplay(msg, true);
-    setTimeout(function(){ setDisplay("0"); exprEl.textContent="\u00a0"; buffer=""; startNew=true; }, 1800);
-  }
+  function clearAll(){buffer="";exprEl.textContent='';setVal('0');startNew=true;}
 
-  function press(d){
-    if (msgMode){ return; }
-    if (startNew){
-      if (/^[0-9.]$/.test(d)) { buffer = d==="." ? "0." : d; setDisplay(d==="." ? "0." : d); }
-      else if (/[+\-×÷]/.test(d)){ buffer = (display==="0"?"":display) + d; }
-      else { buffer = (buffer||"") + d; }
-      startNew=false;
-    } else {
-      // Не даём дублировать операторы и точки
-      var last = buffer[buffer.length-1] || "";
-      if (/[+\-×÷]/.test(d) && /[+\-×÷]/.test(last)){ buffer = buffer.slice(0,-1)+d; }
-      else if (d==="." && /\./.test(buffer.split(/[+\-×÷]/).pop())){ buffer += ""; }
-      else { buffer += d; }
-    }
-    exprEl.textContent = buffer;
-    var ev = evalExpr(buffer);
-    setDisplay(ev===null? (/\d/.test(buffer)? buffer : "0") : ev);
-  }
-
-  function pressEqual(){
-    if (msgMode) return;
-    // сначала проверяем скрытые коды (срабатывают по "=" при полном совпадении)
-    if (checkCodes()) return;
-    if (checkSettingsCode()) return;
-    var ev = evalExpr(buffer);
-    if (ev===null){ setDisplay("Ошибка", true); setTimeout(function(){ setDisplay("0"); buffer=""; exprEl.textContent="\u00a0"; startNew=true; }, 900); return; }
-    exprEl.textContent = buffer + " =";
-    buffer = String(ev);
-    setDisplay(ev);
-    startNew = true;
-  }
-
-  function clearAll(){ buffer=""; exprEl.textContent="\u00a0"; setDisplay("0"); startNew=true; }
   function backspace(){
-    if (msgMode) return;
-    if (startNew){ buffer=""; return; }
-    buffer = buffer.slice(0,-1);
-    if (!buffer){ clearAll(); return; }
+    if(msgMode)return;
+    if(startNew){return;}
+    buffer=buffer.slice(0,-1);
+    if(!buffer){clearAll();return;}
     exprEl.textContent=buffer;
-    var ev=evalExpr(buffer);
-    setDisplay(ev===null? buffer : ev);
+    var ev=evalS(buffer);
+    setVal(ev===null?buffer:ev);
   }
 
-  // Построение клавиатуры iOs-подобной
-  var KEY_LAYOUT = [
-    {label:"C",  cls:"fn",  act:"C"},
-    {label:"⌫",  cls:"fn",  act:"BS"},
-    {label:"(",  cls:"fn",  act:"("},
-    {label:"÷",  cls:"op",  act:"÷"},
-    {label:"7",  cls:"num", act:"7"},
-    {label:"8",  cls:"num", act:"8"},
-    {label:"9",  cls:"num", act:"9"},
-    {label:"×",  cls:"op",  act:"×"},
-    {label:"4",  cls:"num", act:"4"},
-    {label:"5",  cls:"num", act:"5"},
-    {label:"6",  cls:"num", act:"6"},
-    {label:"−",  cls:"op",  act:"−"},
-    {label:"1",  cls:"num", act:"1"},
-    {label:"2",  cls:"num", act:"2"},
-    {label:"3",  cls:"num", act:"3"},
-    {label:"+",  cls:"op",  act:"+"},
-    {label:".",  cls:"num", act:"."},
-    {label:"0",  cls:"num zero", act:"0"},
-    {label:"⚙",  cls:"op accent", act:"SET"},
-    {label:"=",  cls:"op",  act:"="}
-  ];
-
-  var keysEl = document.getElementById('keys');
-  KEY_LAYOUT.forEach(function(k){
-    var b = document.createElement('button');
-    b.className = 'kt ' + k.cls;
-    b.textContent = k.label;
-    b.setAttribute('aria-label', k.label);
-    b.addEventListener('click', function(){
-      if (k.act === 'C') clearAll();
-      else if (k.act === 'BS') backspace();
-      else if (k.act === 'SET') openPin();
-      else if (k.act === '=') pressEqual();
-      else press(k.act);
+  /* кнопки калькулятора */
+  document.querySelectorAll('.key').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var a=btn.getAttribute('data-a');
+      if(a==='=')pressEqual();
+      else press(a);
     });
-    keysEl.appendChild(b);
   });
 
-  // Поддержка клавиатуры
-  document.addEventListener('keydown', function(e){
-    var key = e.key;
-    if (/^[0-9]$/.test(key)) press(key);
-    else if (key==='.') press('.');
-    else if (key==='+'||key==='-'||key==='*'||key==='/'){ press({'+':'+','-':'−','*':'×','/':'÷'}[key]); e.preventDefault(); }
-    else if (key==='(') press('(');
-    else if (key==='Enter'||key==='=') pressEqual();
-    else if (key==='Backspace'){ backspace(); e.preventDefault(); }
-    else if (key==='Escape') clearAll();
-    // защита от ввода букв
+  /* клавиатура */
+  document.addEventListener('keydown',function(e){
+    var k=e.key;
+    if(/^[0-9]$/.test(k))press(k);
+    else if(k==='.')press('.');
+    else if(k==='+')press('+');
+    else if(k==='-'){press('−');e.preventDefault();}
+    else if(k==='*')press('×');
+    else if(k==='/')press('÷');
+    else if(k==='(')press('(');
+    else if(k==='Enter'||k==='='){pressEqual();e.preventDefault();}
+    else if(k==='Backspace'){backspace();e.preventDefault();}
+    else if(k==='Escape')clearAll();
   });
 
-  // ---------- Сейф ----------
-  var safe = store.get('safe', {passwords:"",finance:"",personal:"",links:"",photos:[],videos:[]});
-
-  function openSafe(){ document.getElementById('safeOverlay').classList.add('open'); loadSafe(); }
-  function closeSafe(){ document.getElementById('safeOverlay').classList.remove('open'); }
-  document.getElementById('safeOverlay').addEventListener('click', function(e){ if(e.target===this) closeSafe(); });
-
+  /* сейф */
+  function openSafe(){document.getElementById('safeOverlay').classList.add('open');loadSafe();}
+  function closeSafe(){document.getElementById('safeOverlay').classList.remove('open');}
   function switchTab(t){
-    document.querySelectorAll('.tab').forEach(function(x){ x.classList.toggle('on', x.dataset.tab===t); });
-    ['passwords','finance','personal','links'].forEach(function(k){
-      document.getElementById('tab-'+k).style.display = (k===t)?'':'none';
-    });
+    document.querySelectorAll('.overlay .tab').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-tab')===t);});
+    ['passwords','finance','personal','links'].forEach(function(k){document.getElementById('tab-'+k).style.display=(k===t)?'':'none';});
   }
   function loadSafe(){
-    ['passwords','finance','personal','links'].forEach(function(k){
-      document.getElementById('ta-'+k).value = safe[k] || "";
-    });
-    renderPhotos(); renderVideos();
+    ['passwords','finance','personal','links'].forEach(function(k){document.getElementById('ta-'+k).value=safe[k]||'';});
+    renderPhotos();renderVideos();
   }
-  function saveNote(k){
-    safe[k] = document.getElementById('ta-'+k).value;
-    store.set('safe', safe);
-  }
-
+  function saveNote(k){safe[k]=document.getElementById('ta-'+k).value;set('safe',safe);}
   function renderPhotos(){
-    var list = document.getElementById('photoList');
-    if (!safe.photos || !safe.photos.length){ list.className='empty'; list.textContent='Нет загруженных фото'; return; }
-    list.className=''; list.innerHTML='';
-    safe.photos.forEach(function(src){
-      var img=document.createElement('img');
-      img.src=src; img.style.width='70px'; img.style.height='70px'; img.style.objectFit='cover';
-      img.style.borderRadius='10px'; img.style.margin='4px';
-      list.appendChild(img);
-    });
+    var l=document.getElementById('photoList');
+    if(!safe.photos.length){l.className='empty';l.textContent='Нет загруженных фото';return;}
+    l.className='';l.innerHTML='';
+    safe.photos.forEach(function(s){var i=document.createElement('img');i.src=s;i.style.width='70px';i.style.height='70px';i.style.objectFit='cover';i.style.borderRadius='10px';i.style.margin='4px';l.appendChild(i);});
   }
   function renderVideos(){
-    var list = document.getElementById('videoList');
-    if (!safe.videos || !safe.videos.length){ list.className='empty'; list.textContent='Нет загруженных видео'; return; }
-    list.className=''; list.innerHTML='';
-    safe.videos.forEach(function(v){
-      var a=document.createElement('a');
-      a.textContent=v.name; a.href=v.data; a.download=v.name;
-      a.style.display='block'; a.style.color='var(--text)'; a.style.padding='4px 0';
-      list.appendChild(a);
-    });
+    var l=document.getElementById('videoList');
+    if(!safe.videos.length){l.className='empty';l.textContent='Нет загруженных видео';return;}
+    l.className='';l.innerHTML='';
+    safe.videos.forEach(function(v){var a=document.createElement('a');a.textContent=v.name;a.href=v.data;a.download=v.name;a.style.display='block';a.style.color='#fff';a.style.padding='4px 0';l.appendChild(a);});
   }
-  function handleFiles(input, key, isVideo){
-    var files = input.files;
-    for (var i=0;i<files.length;i++){
-      var f = files[i];
-      if (isVideo && f.size > 100*1024*1024){ alert('Файл слишком большой: '+f.name); continue; }
-      var reader = new FileReader();
-      reader.onload = (function(file){
-        return function(e){
-          if (isVideo){ safe.videos.push({name:file.name, data:e.target.result}); }
-          else { safe.photos.push(e.target.result); }
-          store.set('safe', safe);
-          renderPhotos(); renderVideos();
+  function handleFiles(input,isVideo){
+    var f=input.files;
+    for(var i=0;i<f.length;i++){
+      (function(file){
+        var reader=new FileReader();
+        reader.onload=function(e){
+          if(isVideo){safe.videos.push({name:file.name,data:e.target.result});}
+          else{safe.photos.push(e.target.result);}
+          set('safe',safe);renderPhotos();renderVideos();
         };
-      })(f);
-      reader.readAsDataURL(f);
+        reader.readAsDataURL(file);
+      })(f[i]);
     }
     input.value='';
   }
-  document.getElementById('photoInput').addEventListener('change', function(){ handleFiles(this,'photos',false); });
-  document.getElementById('videoInput').addEventListener('change', function(){ handleFiles(this,'videos',true); });
+  document.getElementById('photoInput').addEventListener('change',function(){handleFiles(this,false);});
+  document.getElementById('videoInput').addEventListener('change',function(){handleFiles(this,true);});
 
-  // ---------- PIN и настройки ----------
-  var currentPin = settingsPin;
-
-  function openPin(){
-    document.getElementById('pinError').textContent='';
-    document.getElementById('pinInput').value='';
-    document.getElementById('pinOverlay').classList.add('open');
-    setTimeout(function(){ document.getElementById('pinInput').focus(); },50);
-  }
-  function closePin(){ document.getElementById('pinOverlay').classList.remove('open'); }
-  document.getElementById('pinOverlay').addEventListener('click', function(e){ if(e.target===this) closePin(); });
-
+  /* pin/настройки */
+  function openPin(){document.getElementById('pinError').textContent='';document.getElementById('pinInput').value='';document.getElementById('pinOverlay').classList.add('open');setTimeout(function(){document.getElementById('pinInput').focus();},50);}
+  function closePin(){document.getElementById('pinOverlay').classList.remove('open');}
   function checkPin(){
-    var entered = document.getElementById('pinInput').value.trim();
-    if (entered === currentPin){
+    if(document.getElementById('pinInput').value.trim()===currentPin){
       closePin();
-      // открываем настроенную функцию по коду settingsPin, если она есть; иначе настройки
-      var match = funcs.filter(function(f){ return f && f.code===currentPin; });
-      if (match.length && match[0].type==='safe') openSafe();
-      else if (match.length) showMessage(match[0].value);
+      var m=funcs.filter(function(f){return f&&f.code===currentPin;});
+      if(m.length&&m[0].type==='safe')openSafe();
+      else if(m.length)showMsg(m[0].value);
       else openSettings();
-    } else {
-      document.getElementById('pinError').textContent = 'Неверный PIN';
-    }
+    }else{document.getElementById('pinError').textContent='Неверный код';}
   }
-  document.getElementById('pinInput').addEventListener('keydown', function(e){ if(e.key==='Enter') checkPin(); });
+  function openSettings(){
+    document.getElementById('settingsOverlay').classList.add('open');
+    showMenu();
+    renderFuncList();
+  }
+  function closeSettings(){document.getElementById('settingsOverlay').classList.remove('open');}
 
-  function openSettings(){ document.getElementById('settingsOverlay').classList.add('open'); renderFuncList(); }
-  function closeSettings(){ document.getElementById('settingsOverlay').classList.remove('open'); }
-  document.getElementById('settingsOverlay').addEventListener('click', function(e){ if(e.target===this) closeSettings(); });
+  function showMenu(){
+    document.getElementById('settingsMenu').style.display='block';
+    ['codes','access','secret'].forEach(function(k){document.getElementById('sub-'+k).style.display='none';});
+    document.getElementById('settingsTitle').textContent='Настройки';
+  }
+  function showSub(name){
+    document.getElementById('settingsMenu').style.display='none';
+    ['codes','access','secret'].forEach(function(k){
+      document.getElementById('sub-'+k).style.display=(k===name)?'block':'none';
+    });
+    var titles={codes:'Изменение кодов',access:'Код доступа',secret:'Секретные данные'};
+    document.getElementById('settingsTitle').textContent=titles[name]||'Настройки';
+    if(name==='codes')renderFuncList();
+  }
 
   function renderFuncList(){
-    var list = document.getElementById('funcList');
-    list.innerHTML='';
-    while (funcs.length < 20) funcs.push({code:"", type:"msg", value:""});
-    funcs.forEach(function(f, idx){
-      var row = document.createElement('div');
-      row.className='row';
-      row.innerHTML =
-        '<input data-i="'+idx+'" data-field="code" aria-label="Код '+idx+'" value="'+esc(f.code)+'" placeholder="Код">' +
-        '<select class="type" data-i="'+idx+'" data-field="type">' +
-          '<option value="msg"'+(f.type==='msg'?' selected':'')+'>Сообщение</option>' +
-          '<option value="safe"'+(f.type==='safe'?' selected':'')+'>Открыть сейф</option>' +
-        '</select>' +
-        '<input data-i="'+idx+'" data-field="value" aria-label="Надпись '+idx+'" value="'+esc(f.value)+'" placeholder="Надпись">' +
-        '<button class="del" data-del="'+idx+'">✕</button>';
+    var list=document.getElementById('funcList');list.innerHTML='';
+    while(funcs.length<20)funcs.push({code:"",type:"msg",value:""});
+    funcs.forEach(function(f,idx){
+      var row=document.createElement('div');row.className='row';
+      row.innerHTML='<input data-i="'+idx+'" data-field="code" aria-label="Код '+(idx+1)+'" value="'+esc(f.code)+'" placeholder="Код">'+
+        '<select class="type" data-i="'+idx+'" data-field="type" aria-label="Тип '+(idx+1)+'">'+
+          '<option value="msg"'+(f.type==='msg'?' selected':'')+'>Сообщение</option>'+
+          '<option value="safe"'+(f.type==='safe'?' selected':'')+'>Сейф</option>'+
+        '</select>'+
+        '<input data-i="'+idx+'" data-field="value" aria-label="Надпись '+(idx+1)+'" value="'+esc(f.value)+'" placeholder="Надпись">'+
+        '<button class="del" data-del="'+idx+'" aria-label="Удалить">&#10005;</button>';
       list.appendChild(row);
     });
-    list.addEventListener('change', function(e){
-      var t=e.target; if(!t.dataset.i) return;
-      var i=+t.dataset.i; var f=funcs[i];
-      if(t.dataset.field==='code') f.code=t.value.trim();
-      else if(t.dataset.field==='type') f.type=t.value;
-      else if(t.dataset.field==='value') f.value=t.value;
-    });
-    list.addEventListener('click', function(e){
-      var d=e.target.dataset && e.target.dataset.del;
-      if(d===undefined) return;
-      funcs.splice(+d,1);
-      renderFuncList();
-    });
+    list.onchange=function(e){var t=e.target;if(!t.dataset.i)return;var i=+t.dataset.i,f=funcs[i];
+      if(t.dataset.field==='code')f.code=t.value.trim();
+      else if(t.dataset.field==='type')f.type=t.value;
+      else if(t.dataset.field==='value')f.value=t.value;};
+    list.onclick=function(e){var d=e.target.getAttribute&&e.target.getAttribute('data-del');if(d===null)return;funcs.splice(+d,1);renderFuncList();};
   }
-
-  function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-
-  function addFunc(){ funcs.push({code:"", type:"msg", value:""}); renderFuncList(); }
-
-  function saveSettings(){
-    currentPin = document.getElementById('settingsPin').value.trim() || currentPin;
-    store.set('settingsPin', currentPin);
-    store.set('funcs', funcs.filter(function(f){ return f.code; }));
-    funcs = store.get('funcs', funcs.length?funcs:DEFAULT_FUNCS);
-    settingsPin = currentPin;
-    document.getElementById('settingsPin').value='';
-    closeSettings();
-    alert('Настройки сохранены');
-  }
-
+  function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function addFunc(){funcs.push({code:"",type:"msg",value:""});renderFuncList();}
   function changePin(){
-    currentPin = document.getElementById('settingsPin').value.trim();
-    if (!currentPin){ alert('Введите новый PIN'); return; }
-    store.set('settingsPin', currentPin);
-    settingsPin = currentPin;
-    alert('PIN изменён');
+    var v=document.getElementById('settingsPin').value.trim();
+    if(!v){return;}
+    currentPin=v;set('settingsPin',v);settingsPin=v;
+    document.getElementById('settingsPin').value='';
+  }
+  function secretOpenSafe(){
+    closeSettings();
+    setTimeout(function(){openSafe();},30);
+  }
+  function saveCodes(){
+    set('funcs',funcs.filter(function(f){return f.code;}));
+    funcs=get('funcs');
+    showMenu();
   }
 
-  // init
   clearAll();
+
+  /* экспорт в глобальную область для инлайн onclick */
+  window.openSafe=openSafe; window.closeSafe=closeSafe; window.switchTab=switchTab;
+  window.saveNote=saveNote; window.openPin=openPin; window.closePin=closePin;
+  window.checkPin=checkPin; window.openSettings=openSettings; window.closeSettings=closeSettings;
+  window.showMenu=showMenu; window.showSub=showSub; window.addFunc=addFunc;
+  window.changePin=changePin; window.secretOpenSafe=secretOpenSafe; window.saveCodes=saveCodes;
 })();
 </script>
 </body>
